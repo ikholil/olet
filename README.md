@@ -42,4 +42,4 @@ Optional repository secrets:
 | `PRIVACY_POLICY_URL` | Optional hosted Privacy Policy URL linked from Settings → Privacy Policy. |
 | `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` | Sign with your upload key (required for Play Store `.aab`). Without them, the APK is signed with the committed `app/debug.keystore`. |
 
-For Google Sign-In on Play Store, add your **Play App Signing** SHA-1 to an **Android** OAuth client (`app.olet`) in the same Google Cloud project.
+For Google Sign-In on Play Store, add your **Play App Signing** SHA-1 to an **Android** OAuth client (`com.hikmahlab.olet`) in the same Google Cloud project.

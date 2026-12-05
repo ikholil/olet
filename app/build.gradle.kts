@@ -37,11 +37,11 @@ val ciVersionName = (project.findProperty("VERSION_NAME") as String?)
     ?: System.getenv("VERSION_NAME") ?: "1.0.0"
 
 android {
-    namespace = "app.olet"
+    namespace = "com.hikmahlab.olet"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.olet"
+        applicationId = "com.hikmahlab.olet"
         minSdk = 26
         targetSdk = 36
         versionCode = ciVersionCode
@@ -82,7 +82,7 @@ android {
             signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release")
             else signingConfigs.getByName("debug")
             ndk {
-                debugSymbolLevel = "SYMBOL_TABLE"
+                debugSymbolLevel = "FULL"
             }
         }
     }
@@ -128,6 +128,24 @@ gradle.taskGraph.whenReady {
                 "Configure keystore.properties (see keystore.properties.example) or RELEASE_KEYSTORE_* env vars. " +
                 "For a local dry-run bundle without a release key, pass -PALLOW_DEBUG_SIGNING=true."
         )
+    }
+}
+
+// Package merged native .so files into a Play Console–compatible native-debug-symbols.zip.
+// AndroidX dependencies (graphics-path, datastore) ship pre-stripped .so files that AGP's
+// extractReleaseNativeDebugMetadata skips, so this zip lets you upload symbols to Play Console
+// to clear the "native code without debug symbols" warning.
+val packageReleaseNativeDebugSymbols by tasks.registering(Zip::class) {
+    dependsOn("mergeReleaseNativeLibs")
+    from(layout.buildDirectory.dir("intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib"))
+    destinationDirectory.set(layout.buildDirectory.dir("outputs/native-debug-symbols/release"))
+    archiveFileName.set("native-debug-symbols.zip")
+    includeEmptyDirs = false
+}
+
+tasks.configureEach {
+    if (name == "bundleRelease") {
+        finalizedBy(packageReleaseNativeDebugSymbols)
     }
 }
 

@@ -103,4 +103,4 @@ Initial release of Olet:
    - Upload `app-release.aab` to Internal Testing → Closed Testing → Production.
    - Upload `mapping.txt` under the release's **App bundle explorer → Downloads / Deobfuscation file** (if not auto-included).
 5. **If using Google Sign-In**:
-   - After enrolling in Play App Signing, copy the **App signing key certificate SHA-1** from Play Console (`Setup → App signing`) and add it to your Android OAuth client in Google Cloud Console (`app.olet`).
+   - After enrolling in Play App Signing, copy the **App signing key certificate SHA-1** from Play Console (`Setup → App signing`) and add it to your Android OAuth client in Google Cloud Console (`com.hikmahlab.olet`).

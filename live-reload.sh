@@ -11,8 +11,8 @@ set -euo pipefail
 #   POLL_INTERVAL    Watch interval in seconds (default: 1)
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_ID="app.olet"
-MAIN_ACTIVITY="app.olet/.MainActivity"
+APP_ID="com.hikmahlab.olet"
+MAIN_ACTIVITY="com.hikmahlab.olet/.MainActivity"
 POLL_INTERVAL="${POLL_INTERVAL:-1}"
 AVD_NAME="${1:-${AVD_NAME:-}}"
 EMULATOR_LOG="/tmp/olet-emulator.log"
