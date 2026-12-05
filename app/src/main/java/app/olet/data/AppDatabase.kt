@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Database(
     entities = [
@@ -20,6 +22,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun transactions(): TransactionDao
     abstract fun loans(): LoanDao
     abstract fun investments(): InvestmentDao
+
+    suspend fun clearAndReseed() = withContext(Dispatchers.IO) {
+        runInTransaction {
+            clearAllTables()
+            SeedCallback.seed(openHelper.writableDatabase)
+        }
+    }
 
     companion object {
         fun build(context: Context): AppDatabase =
@@ -46,7 +55,9 @@ private object SeedCallback : RoomDatabase.Callback() {
         Triple("Other", "other", 0xFF7C8598),
     )
 
-    override fun onCreate(db: SupportSQLiteDatabase) {
+    override fun onCreate(db: SupportSQLiteDatabase) = seed(db)
+
+    fun seed(db: SupportSQLiteDatabase) {
         expense.forEach { (n, i, c) -> insertCategory(db, n, TxType.EXPENSE, i, c) }
         income.forEach { (n, i, c) -> insertCategory(db, n, TxType.INCOME, i, c) }
         db.execSQL(

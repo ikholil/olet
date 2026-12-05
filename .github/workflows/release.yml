@@ -1,4 +1,4 @@
-name: Build & Release APK
+name: Build & Release APK / AAB
 
 on:
   push:
@@ -19,6 +19,7 @@ jobs:
       VERSION_CODE: ${{ github.run_number }}
       VERSION_NAME: 1.0.${{ github.run_number }}
       GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,13 +39,15 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "HAS_RELEASE_KEYSTORE=true" >> "$GITHUB_ENV"
             echo "Using release keystore from secrets"
           else
-            echo "No RELEASE_KEYSTORE_BASE64 secret; signing with the committed debug keystore"
+            echo "HAS_RELEASE_KEYSTORE=false" >> "$GITHUB_ENV"
+            echo "No RELEASE_KEYSTORE_BASE64 secret; APK will be signed with the committed debug keystore (AAB skipped)"
           fi
 
-      - name: Run tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Run unit tests & lint
+        run: ./gradlew --no-daemon testDebugUnitTest lintRelease
 
       - name: Build release APK
         env:
@@ -53,8 +56,24 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk "Olet-v${VERSION_NAME}.apk"
+      - name: Build Play Store AAB (when release keystore is configured)
+        if: env.HAS_RELEASE_KEYSTORE == 'true'
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon bundleRelease
+
+      - name: Prepare release artifacts
+        run: |
+          mkdir -p release-artifacts
+          cp app/build/outputs/apk/release/app-release.apk "release-artifacts/Olet-v${VERSION_NAME}.apk"
+          if [ -f app/build/outputs/bundle/release/app-release.aab ]; then
+            cp app/build/outputs/bundle/release/app-release.aab "release-artifacts/Olet-v${VERSION_NAME}.aab"
+          fi
+          if [ -f app/build/outputs/mapping/release/mapping.txt ]; then
+            cp app/build/outputs/mapping/release/mapping.txt "release-artifacts/Olet-v${VERSION_NAME}-mapping.txt"
+          fi
 
       - name: Upload test screenshots
         if: always()
@@ -71,4 +90,4 @@ jobs:
           name: Olet v${{ env.VERSION_NAME }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
-          files: Olet-v${{ env.VERSION_NAME }}.apk
+          files: release-artifacts/*

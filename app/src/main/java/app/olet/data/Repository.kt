@@ -22,4 +22,6 @@ class Repository(private val db: AppDatabase) {
 
     suspend fun saveInvestment(i: InvestmentEntity) = db.investments().upsert(i)
     suspend fun deleteInvestment(i: InvestmentEntity) = db.investments().delete(i)
+
+    suspend fun clearAllData() = db.clearAndReseed()
 }

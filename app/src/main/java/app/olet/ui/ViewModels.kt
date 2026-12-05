@@ -176,6 +176,12 @@ class MainViewModel(private val app: OletApp) : ViewModel() {
         prefs.signOut()
     }
 
+    fun deleteAllData(context: Context) = viewModelScope.launch {
+        GoogleAuth.signOut(context)
+        repo.clearAllData()
+        prefs.clearAll()
+    }
+
     fun updateName(name: String) = viewModelScope.launch { prefs.updateName(name.trim()) }
     fun setCurrency(symbol: String) = viewModelScope.launch { prefs.setCurrency(symbol) }
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { prefs.setTheme(mode) }

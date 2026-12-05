@@ -16,22 +16,30 @@ A minimal, offline-first Android expense manager built with Kotlin and Jetpack C
 All data is stored locally on the device (Room + DataStore).
 
 ## Build
-Requires JDK 17 and the Android SDK (API 35).
+Requires JDK 17 and the Android SDK (API 36).
 
 ```bash
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest    # DB + end-to-end UI tests (Robolectric); screenshots in app/build/screenshots
-./gradlew assembleRelease
+./gradlew lintRelease          # Android Lint checks
+./gradlew assembleRelease      # Release APK
+./gradlew bundleRelease        # Signed Play Store AAB (requires keystore.properties or RELEASE_KEYSTORE_* env vars)
 ```
 
+## Google Play Store Release
+See `play-store/store-listing.md` for the full Play Console submission checklist, Data Safety answers, store listing copy, and graphics (`play-store/icon-512.png`, `play-store/feature-graphic-1024x500.png`). A GitHub Pages–ready Privacy Policy is in `docs/privacy-policy.html`.
+
+For local Play Store signing, copy `keystore.properties.example` to `keystore.properties` (gitignored) and point it at your upload keystore.
+
 ## Releases (GitHub Actions)
-Every push to `main` runs the tests, builds a release APK and publishes it as a GitHub Release (`v1.0.<run number>`).
+Every push to `main` runs unit tests + `lintRelease`, builds a release APK (plus a Play Store `.aab` and `mapping.txt` when release signing secrets are set), and publishes them as a GitHub Release (`v1.0.<run number>`).
 
 Optional repository secrets:
 
 | Secret | Purpose |
 | --- | --- |
-| `GOOGLE_WEB_CLIENT_ID` | Enables Google Sign-In (OAuth *Web application* client ID from Google Cloud). Without it the app works fully; the Google button just explains it isn't configured. |
-| `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` | Sign with your own private key (needed for Play Store). Without them, APKs are signed with the committed `app/debug.keystore`, so updates still install over each other. |
+| `GOOGLE_WEB_CLIENT_ID` | Enables Google Sign-In (OAuth *Web application* client ID from Google Cloud). Without it, the Google Sign-In button is hidden and the app works fully offline. |
+| `PRIVACY_POLICY_URL` | Optional hosted Privacy Policy URL linked from Settings → Privacy Policy. |
+| `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` | Sign with your upload key (required for Play Store `.aab`). Without them, the APK is signed with the committed `app/debug.keystore`. |
 
-For Google Sign-In you also need an **Android** OAuth client in the same Google Cloud project with package `app.olet` and the SHA-1 of the signing key.
+For Google Sign-In on Play Store, add your **Play App Signing** SHA-1 to an **Android** OAuth client (`app.olet`) in the same Google Cloud project.

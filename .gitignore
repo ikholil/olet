@@ -10,6 +10,7 @@ build/
 *.jks
 *.keystore
 !debug.keystore
+keystore.properties
 .kotlin/
 *.apk
 *.aab

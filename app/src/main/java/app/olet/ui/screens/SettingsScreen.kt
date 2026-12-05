@@ -1,16 +1,16 @@
 package app.olet.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,9 +20,11 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,8 +37,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -122,9 +122,13 @@ fun SettingsScreen(vm: MainViewModel, profile: UserProfile, nav: NavHostControll
                 Item(Icons.Rounded.DarkMode, Color(0xFF3D8BFF), "Theme", profile.theme.label()) { dialog = "theme" }
             }
             Group {
-                Item(Icons.Rounded.Info, Color(0xFF7C8598), "About Olet", "Version ${BuildConfig.VERSION_NAME}", showArrow = false) {}
+                Item(Icons.Rounded.PrivacyTip, IncomeGreen, "Privacy Policy", "Offline-first • zero tracking") { dialog = "privacy" }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Item(Icons.AutoMirrored.Rounded.Logout, ExpenseRed, "Sign out", "Your data stays on this device", showArrow = false) { dialog = "signout" }
+                Item(Icons.Rounded.Info, Color(0xFF7C8598), "About Olet", "Version ${BuildConfig.VERSION_NAME}") { dialog = "about" }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Item(Icons.AutoMirrored.Rounded.Logout, Amber, "Sign out", "Your data stays on this device", showArrow = false) { dialog = "signout" }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Item(Icons.Rounded.DeleteForever, ExpenseRed, "Delete all data", "Erase all records & profile from this device", showArrow = false) { dialog = "delete_data" }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -155,11 +159,77 @@ fun SettingsScreen(vm: MainViewModel, profile: UserProfile, nav: NavHostControll
             onPick = { vm.setTheme(ThemeMode.entries[it]); dialog = null },
             onDismiss = { dialog = null },
         )
+        "privacy" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text("Privacy Policy") },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        "Olet is an offline-first personal finance app. Your transactions, accounts, categories, loans, and investments are stored locally on your device.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "• No ads, no analytics, and no third-party tracking.\n" +
+                            "• No financial records are sent to any server.\n" +
+                            "• If you choose Google Sign-In, only your display name and email are read on-device to personalize your profile.\n" +
+                            "• You can erase all local data at any time from Settings → Delete all data.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = null }) { Text("Close") } },
+            dismissButton = if (BuildConfig.PRIVACY_POLICY_URL.isNotBlank()) {
+                {
+                    TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_POLICY_URL)))
+                        }
+                        dialog = null
+                    }) { Text("View online") }
+                }
+            } else null,
+        )
+        "about" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text("About Olet") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        "A minimal, offline-first personal expense manager for tracking income, expenses, loans, and investments.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Typography: Plus Jakarta Sans (SIL Open Font License 1.1).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = null }) { Text("Close") } },
+        )
         "signout" -> ConfirmDialog(
             "Sign out?",
             "You'll return to the welcome screen. Your transactions and records stay on this device.",
             confirmText = "Sign out",
             onConfirm = { vm.signOut(context) },
+            onDismiss = { dialog = null },
+        )
+        "delete_data" -> ConfirmDialog(
+            "Delete all data?",
+            "This permanently erases all transactions, accounts, custom categories, loans, investments, and your profile from this device. This cannot be undone.",
+            confirmText = "Delete everything",
+            onConfirm = {
+                dialog = null
+                vm.deleteAllData(context)
+            },
             onDismiss = { dialog = null },
         )
     }

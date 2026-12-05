@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.olet.auth.GoogleAuth
 import app.olet.auth.GoogleResult
 import app.olet.ui.MainViewModel
 import app.olet.ui.components.AppTextField
@@ -112,41 +113,43 @@ fun LoginScreen(vm: MainViewModel) {
                 )
                 Spacer(Modifier.height(24.dp))
 
-                OutlinedButton(
-                    onClick = {
-                        loading = true
-                        scope.launch {
-                            when (val r = vm.signInWithGoogle(context)) {
-                                is GoogleResult.Error -> snackbar.showSnackbar(r.message)
-                                else -> Unit
+                if (GoogleAuth.isConfigured) {
+                    OutlinedButton(
+                        onClick = {
+                            loading = true
+                            scope.launch {
+                                when (val r = vm.signInWithGoogle(context)) {
+                                    is GoogleResult.Error -> snackbar.showSnackbar(r.message)
+                                    else -> Unit
+                                }
+                                loading = false
                             }
-                            loading = false
+                        },
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(18.dp),
+                    ) {
+                        if (loading) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            GoogleG()
+                            Spacer(Modifier.width(12.dp))
+                            Text("Continue with Google", style = MaterialTheme.typography.titleSmall)
                         }
-                    },
-                    enabled = !loading,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(18.dp),
-                ) {
-                    if (loading) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        GoogleG()
-                        Spacer(Modifier.width(12.dp))
-                        Text("Continue with Google", style = MaterialTheme.typography.titleSmall)
                     }
-                }
 
-                Spacer(Modifier.height(20.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                    Text(
-                        "  or  ",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    Spacer(Modifier.height(20.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                        Text(
+                            "  or  ",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    }
+                    Spacer(Modifier.height(20.dp))
                 }
-                Spacer(Modifier.height(20.dp))
 
                 AppTextField(name, { name = it.take(40) }, "Your name (optional)", leadingIcon = Icons.Rounded.Person)
                 Spacer(Modifier.height(12.dp))

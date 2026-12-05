@@ -82,4 +82,18 @@ class DatabaseTest {
         assertEquals(300.0, loans.first().remaining, 0.0)
         assertTrue(loans.last().settled)
     }
+
+    @Test
+    fun clearAndReseedWipesUserRecordsAndRestoresDefaults() = runBlocking {
+        val bank = db.accounts().upsert(AccountEntity(name = "Bank", type = AccountType.BANK, openingBalance = 500.0))
+        db.transactions().upsert(TransactionEntity(type = TxType.EXPENSE, title = "Coffee", amount = 50.0, categoryId = null, accountId = bank, date = 1))
+        db.loans().upsert(LoanEntity(person = "Rahim", type = LoanType.LENT, amount = 100.0, date = 1))
+
+        db.clearAndReseed()
+
+        assertTrue(db.transactions().observeDetails().first().isEmpty())
+        assertTrue(db.loans().observeAll().first().isEmpty())
+        assertEquals(listOf("Cash"), db.accounts().observeWithBalance().first().map { it.account.name })
+        assertTrue(db.categories().observeAll().first().any { it.name == "Food" })
+    }
 }

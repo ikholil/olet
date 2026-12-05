@@ -5,3 +5,7 @@
 
 # Enum names are persisted in Room/DataStore as text; keep them stable.
 -keep enum app.olet.data.** { *; }
+
+# Preserve source file and line numbers for Play Console / Android Vitals crash deobfuscation.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

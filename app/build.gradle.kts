@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -11,30 +13,47 @@ val googleWebClientId: String =
     (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?)
         ?: System.getenv("GOOGLE_WEB_CLIENT_ID") ?: ""
 
-// Optional release keystore (CI secrets). Falls back to debug signing so the APK is always installable.
-val releaseKeystorePath: String? = System.getenv("RELEASE_KEYSTORE_PATH")
-val hasReleaseKeystore = releaseKeystorePath != null && file(releaseKeystorePath).exists()
+// Optional: Hosted Privacy Policy URL (shown in Settings -> Privacy Policy alongside the offline summary).
+val privacyPolicyUrl: String =
+    (project.findProperty("PRIVACY_POLICY_URL") as String?)
+        ?: System.getenv("PRIVACY_POLICY_URL") ?: ""
 
-val ciVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-val ciVersionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+// Release keystore: loaded from root keystore.properties (local) or RELEASE_KEYSTORE_* env vars (CI).
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use(::load)
+}
+val releaseKeystorePath: String? =
+    System.getenv("RELEASE_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
+val releaseKeystoreFile = releaseKeystorePath?.let { path ->
+    val f = file(path)
+    if (f.exists()) f else rootProject.file(path)
+}
+val hasReleaseKeystore = releaseKeystoreFile != null && releaseKeystoreFile.exists()
+
+val ciVersionCode = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull()
+    ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+val ciVersionName = (project.findProperty("VERSION_NAME") as String?)
+    ?: System.getenv("VERSION_NAME") ?: "1.0.0"
 
 android {
     namespace = "app.olet"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.olet"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = ciVersionCode
         versionName = ciVersionName
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", "\"$privacyPolicyUrl\"")
         vectorDrawables { useSupportLibrary = true }
     }
 
     signingConfigs {
         // Committed debug keystore keeps the signature stable across machines and CI runs,
-        // so new APKs install as updates over old ones.
+        // so debug/sideload APKs install as updates over old ones.
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
@@ -43,10 +62,13 @@ android {
         }
         if (hasReleaseKeystore) {
             create("release") {
-                storeFile = file(releaseKeystorePath!!)
+                storeFile = releaseKeystoreFile
                 storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                    ?: keystoreProps.getProperty("storePassword")
                 keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                    ?: keystoreProps.getProperty("keyAlias")
                 keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+                    ?: keystoreProps.getProperty("keyPassword")
             }
         }
     }
@@ -55,10 +77,18 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release")
             else signingConfigs.getByName("debug")
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
         }
+    }
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -87,6 +117,18 @@ android {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Guard against accidentally building a debug-signed Play Store App Bundle.
+val allowDebugBundle = (project.findProperty("ALLOW_DEBUG_SIGNING") as String?)?.toBoolean() ?: false
+gradle.taskGraph.whenReady {
+    if (hasTask(":app:bundleRelease") && !hasReleaseKeystore && !allowDebugBundle) {
+        throw GradleException(
+            "Release keystore is required for :app:bundleRelease (Google Play rejects debug-signed AABs). " +
+                "Configure keystore.properties (see keystore.properties.example) or RELEASE_KEYSTORE_* env vars. " +
+                "For a local dry-run bundle without a release key, pass -PALLOW_DEBUG_SIGNING=true."
+        )
+    }
 }
 
 dependencies {

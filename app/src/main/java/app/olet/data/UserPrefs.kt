@@ -61,4 +61,5 @@ class UserPrefs(private val context: Context) {
     suspend fun updateName(name: String) = context.dataStore.edit { it[K.name] = name }
     suspend fun setCurrency(symbol: String) = context.dataStore.edit { it[K.currency] = symbol }
     suspend fun setTheme(mode: ThemeMode) = context.dataStore.edit { it[K.theme] = mode.name }
+    suspend fun clearAll() = context.dataStore.edit { it.clear() }
 }
